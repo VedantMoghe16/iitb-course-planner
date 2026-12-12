@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IITB Spring 2027 Course Planner</title>
+<meta name="description" content="Explore historical IIT Bombay grade distributions and build your Spring 2027 timetable.">
+<meta name="theme-color" content="#1b2842">
+<style>
+:root{
+  --bg:#f6f6f1;--panel:#fff;--ink:#1b2842;--muted:#566274;--line:#e1e4e7;
+  --navy:#1b2842;--accent:#284a9b;--accent-soft:#edf2ff;--bad:#a2361f;--bad-soft:#fff0eb;
+  --ok:#156346;--ok-soft:#edf7f0;--radius:14px;--shadow:0 2px 6px #1b284208;
+  --ff:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+body{margin:0;font:14px/1.45 var(--ff);color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #486ee1;outline-offset:3px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+a{color:var(--accent)}
+.top{background:var(--navy);color:white}
+.top-inner,.page{max-width:1440px;margin:auto;padding-inline:clamp(16px,4vw,56px)}
+.top-inner{min-height:64px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:11px;color:white;text-decoration:none;font-size:15px;font-weight:700}
+.mark{width:31px;height:31px;border-radius:8px;background:#e6edff;display:inline-flex;align-items:end;justify-content:center;gap:3px;padding:7px}
+.mark i{width:3px;background:#284a9b;border-radius:1px;height:6px}.mark i:nth-child(2){height:10px}.mark i:nth-child(3){height:15px}
+.top nav{display:flex;align-items:center;gap:clamp(10px,2vw,24px);flex-wrap:wrap}
+.top nav a{color:#e3eafb;text-decoration:none;font-weight:600;font-size:13px}.top nav a:hover{text-decoration:underline}
+.top .btn{background:#253658;color:#fff;border-color:#526181}
+.hero{padding-block:24px 27px;display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.term{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:750}
+h1{margin:5px 0 4px;font:clamp(32px,4vw,52px)/1.08 Georgia,serif;letter-spacing:-.04em}
+.hero p{margin:0;color:var(--muted);font-size:15px}
+.data-summary{text-align:right;color:var(--muted);font-size:12px}.data-summary strong{color:var(--ink);display:block;font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.left,.main,.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.panel-head{padding:17px 18px 13px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.panel-head h2{margin:0;font-size:19px;letter-spacing:-.025em}
+.filters{padding:0 18px 15px;display:grid;gap:12px}
+.filter-grid,.rank-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-items:end}
+.filters label.control{display:grid;gap:3px;min-width:0;font-size:12px;font-weight:650;color:var(--muted)}
+.control select,.filters input[type=search]{width:100%;min-width:0;padding:7px 8px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;color:var(--ink);font-size:13px;height:36px}
+.filters input[type=search]{padding:8px 12px;height:40px;font-weight:400}
+.rank{padding:12px;background:#f2f5fb;border:1px solid #e0e6f0;border-radius:10px;display:grid;gap:10px;min-width:0}
+.rank-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rank-head h3{margin:0;font-size:14px}
+.rank-head button{padding:2px 7px;min-height:27px;font-size:11px}
+.rank-limits{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.grade-set{margin:0;padding:0;border:0;min-width:0}.grade-set legend{font-size:12px;color:var(--muted);font-weight:650;margin-bottom:5px;padding:0}
+.grade-options{display:flex;gap:5px;flex-wrap:wrap}
+.grade-choice{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.grade-choice input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.grade-choice span{padding:4px 7px;min-width:31px;text-align:center;border:1px solid #cfd5dd;border-radius:6px;background:#fff;font:600 11px/1.4 var(--mono)}
+.grade-choice input:checked+span{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grade-choice input:focus-visible+span{outline:2px solid #486ee1;outline-offset:2px}
+.row,.toolbar,.tabs{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--muted);cursor:pointer}.chk input{margin:0;accent-color:var(--accent)}
+.count{font-size:12px;color:var(--muted);font-weight:600}.count strong{color:var(--ink)}
+.list-head,.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,.24fr) minmax(86px,.38fr);gap:10px;align-items:center;padding-inline:18px}
+.list-head{padding-block:8px;border-block:1px solid var(--line);background:#f7f8fc;color:var(--muted);font-size:11px;font-weight:700}
+.list-head span:last-child{overflow-wrap:anywhere}
+.card{width:100%;border:0;border-bottom:1px solid var(--line);text-align:left;background:#fff;padding-block:10px}.card:hover,.card:focus-visible{background:#f3f6ff}
+.card.sel{box-shadow:inset 3px 0 0 var(--accent)}.list .card:last-child{border-bottom:0;border-radius:0 0 var(--radius) var(--radius)}
+.code{font:700 12px/1.35 var(--mono);color:var(--accent)}
+.cname{display:block;font-weight:650;margin-top:3px;overflow-wrap:anywhere}
+.meta{display:block;color:var(--muted);font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;margin-left:5px;border-radius:5px;background:#f1f3f6;color:var(--muted);vertical-align:1px}
+.pill.fit{color:var(--ok);background:var(--ok-soft)}.pill.clash{color:var(--bad);background:var(--bad-soft)}.pill.in{color:var(--accent);background:var(--accent-soft)}
+.metric{font:700 14px/1.3 var(--mono);font-variant-numeric:tabular-nums}.metric.share{color:var(--ok)}
+.metric small{display:block;font:11px/1.4 var(--ff);font-weight:500;color:var(--muted);margin-top:4px}
+.share-track{display:block;background:#e8efec;border-radius:9px;height:4px;overflow:hidden;max-width:96px;margin-top:4px}.share-track i{display:block;height:100%;background:#3b946a;border-radius:9px}
+.list-action,.catalog-empty{padding:14px 18px}.catalog-empty h3{margin:0 0 5px;font-size:15px}.catalog-empty p{margin:0 0 12px;color:var(--muted)}
+.btn,.tab{border:1px solid #d7dde5;background:var(--panel);border-radius:7px;padding:5px 9px;font-size:12px;font-weight:650;min-height:32px}
+.btn:hover,.tab:hover{border-color:var(--accent)}.btn.primary,.tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.danger{color:var(--bad)}
+.tab.ghost{border-style:dashed;color:var(--muted)}
+.main .panel-head{border-bottom:1px solid var(--line)}.schedule{padding:12px 14px 15px}
+.toolbar{margin-bottom:10px}.toolbar details{position:relative}.plan-actions{position:absolute;z-index:5;right:0;top:38px;display:grid;gap:4px;min-width:145px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 16px #1b284222;border-radius:8px;padding:6px}.plan-actions .btn{text-align:left}
+.toolbar summary{list-style:none}.toolbar summary::-webkit-details-marker{display:none}
+.stat,.note{font-size:12px;color:var(--muted)}.stat b{color:var(--ink)}
+.status{padding:7px 10px;border-radius:7px;font-size:12px;margin-bottom:9px}.status.ok{background:var(--ok-soft);color:var(--ok)}.status.bad{background:var(--bad-soft);color:var(--bad)}
+#gridHost{overflow:auto;padding-bottom:3px}
+.grid{display:grid;grid-template-columns:39px repeat(var(--ndays),minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:320px}
+.gh{padding:7px 2px;font-size:11px;font-weight:700;text-align:center;background:#f1f4fa}
+.times,.day{position:relative;border-right:1px solid var(--line)}.day:last-child{border-right:0}
+.times span{position:absolute;right:4px;font-size:9px;color:var(--muted);font-family:var(--mono);transform:translateY(2px)}
+.times span:last-child{transform:translateY(-100%)}
+.hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.hl.half{border-top-style:dotted;opacity:.6}
+.blk{position:absolute;border-radius:5px;padding:3px 4px;font-size:10px;line-height:1.2;overflow:hidden;border:1px solid #0002;color:#111;text-align:left}
+.blk b{font:700 10px/1.2 var(--mono);display:block}.blk.clash{outline:2px solid var(--bad);outline-offset:-2px;background-image:repeating-linear-gradient(45deg,#c2410c30 0 6px,transparent 6px 12px)}
+.blk.ghost{opacity:.55;border:2px dashed var(--accent);background:var(--accent-soft)!important;color:var(--ink);pointer-events:none}.blk.ev{border-style:dashed}
+.side{display:grid;gap:10px;margin-top:12px}.box{padding:10px 12px;box-shadow:none}
+.box h3,.db h3{margin:0 0 7px;font-size:14px}
+.sitem{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.sitem:last-child{border:0}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}.sitem .grow{flex:1;min-width:0}.sitem .grow small,.sec small{color:var(--muted);display:block}
+.iconbtn{border:0;background:none;color:var(--muted);font-size:16px;padding:2px 6px}.iconbtn:hover{color:var(--bad)}
+.evform{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px auto;gap:6px}.evform input:first-child{grid-column:1/-1}
+.evform input,.evform select{padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--bg);min-width:0;font-size:12px;width:100%}
+.drawer{border:0;border-left:1px solid var(--line);padding:0;color:var(--ink);background:var(--panel);width:min(530px,100%);max-width:none;height:100%;max-height:none;margin:0 0 0 auto;box-shadow:-10px 0 35px #1b284230;overflow:hidden}
+.drawer[open]{display:flex;flex-direction:column}.drawer::backdrop{background:#18243e55}
+.dh{padding:18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}.dh h2{margin:3px 0;font-size:21px;line-height:1.2}.db{padding:18px;overflow:auto;flex:1}
+.secs{display:grid;gap:8px;margin-bottom:20px}.sec{border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px}
+.grade-summary{display:flex;gap:14px;flex-wrap:wrap;padding:9px 11px;background:#f2f5fb;border-radius:8px;margin:6px 0 12px}.grade-summary .metric{padding-block:3px}
+.gbar{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);min-width:0}.gbar span{height:100%}.gterm{display:grid;grid-template-columns:90px minmax(0,1fr) 106px;gap:8px;align-items:center;font-size:11px;margin:6px 0}
+.gterm .r{text-align:right;font-family:var(--mono);color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin:6px 0 10px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px}
+.raw-table{overflow:auto}.raw-table table{border-collapse:collapse;white-space:nowrap;font:11px var(--mono);margin-top:6px}.raw-table th,.raw-table td{padding:4px;text-align:right;border-bottom:1px solid var(--line)}
+.empty{color:var(--muted);font-size:13px;padding:7px 0}.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:9px}.cmp .grid{min-width:0}.cmp h4{margin:0 0 6px;font-size:13px}
+textarea{width:100%;min-height:90px;font:12px var(--mono);border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px}
+footer{padding-block:16px 24px;display:flex;gap:10px 15px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+@media(max-width:880px){.wrap{grid-template-columns:1fr}.data-summary{text-align:left}.main .panel-head{padding:13px 18px}}
+@media(max-width:480px){.panel-head,.filters,.list-head,.card{padding-inline:12px}.list-head,.card{grid-template-columns:minmax(0,1fr) 58px 80px;gap:7px}.rank-grid{grid-template-columns:1fr 1fr}.rank-grid>label:first-child{grid-column:1/-1}.hero{gap:10px}.top-inner{gap:9px}.top nav{column-gap:12px}.top nav .btn{padding-inline:6px}.schedule{padding-inline:8px}}
+@media print{.top,.hero,.left,.toolbar,.side .box:not(.printme),.drawer,footer,.tabs{display:none!important}.page{padding:0}.wrap{display:block}.main{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>IITB Course Planner</a>
+    <nav aria-label="Planner">
+      <a href="#explore">Explore courses</a>
+      <a href="#timetable">Timetable</a>
+      <button class="btn" id="btnData" type="button">Load ASC data</button>
+    </nav>
+  </div>
+</header>
+<main class="page">
+  <div class="hero">
+    <div>
+      <div class="term">IIT Bombay · Spring 2027</div>
+      <h1>Course Explorer</h1>
+      <p>Compare historical grades and build your weekly timetable.</p>
+    </div>
+    <div class="data-summary" id="dataInfo"></div>
+  </div>
+  <div class="wrap">
+    <section class="left" id="explore" aria-labelledby="exploreTitle">
+      <div class="panel-head"><h2 id="exploreTitle">Course catalog</h2><span class="count" id="count" role="status"></span></div>
+      <div class="filters">
+        <label class="control">Search courses<input type="search" id="q" placeholder="Course code, name or instructor"></label>
+        <div class="filter-grid">
+          <label class="control">Department<select id="fDept"><option value="">All departments</option></select></label>
+          <label class="control">Course type<select id="fType"><option value="">All types</option></select></label>
+          <label class="control">Meeting day<select id="fDay"><option value="">Any day</option></select></label>
+        </div>
+        <div class="rank">
+          <div class="rank-head"><h3>Grade rankings</h3><button class="btn" id="resetFilters" type="button">Reset filters</button></div>
+          <div class="rank-grid">
+            <label class="control">Rank by<select id="fSort">
+              <option value="share">Selected grade share</option>
+              <option value="gpa">Average grade points</option>
+              <option value="gradeCount">Selected grade count</option>
+              <option value="code">Course code</option>
+              <option value="name">Course name</option>
+            </select></label>
+            <label class="control">Grade history<select id="fTerm"><option value="">All recorded terms</option><option value="spring">All spring terms</option></select></label>
+            <label class="control">Min. graded records<select id="fSample">
+              <option value="0">Any size</option><option value="10">10+</option><option value="20">20+</option><option value="30">30+</option><option value="50">50+</option><option value="100">100+</option><option value="200">200+</option><option value="500">500+</option>
+            </select></label>
+          </div>
+          <fieldset class="grade-set"><legend>Grades to track</legend><div id="gradeChoices" class="grade-options"></div></fieldset>
+          <div class="rank-limits">
+            <label class="control">Min. selected grade share<select id="fShare">
+              <option value="0">Any share</option><option value="25">25%+</option><option value="50">50%+</option><option value="60">60%+</option><option value="70">70%+</option><option value="80">80%+</option><option value="90">90%+</option>
+            </select></label>
+            <label class="control">Min. selected grade count<select id="fGradeCount">
+              <option value="0">Any count</option><option value="10">10+</option><option value="20">20+</option><option value="50">50+</option><option value="100">100+</option><option value="200">200+</option><option value="500">500+</option>
+            </select></label>
+          </div>
+        </div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="fFit"> Fits my plan</label>
+          <label class="chk"><input type="checkbox" id="fTimed"> Hide untimed</label>
+          <label class="chk"><input type="checkbox" id="fGrades"> Has grade history</label>
+        </div>
+      </div>
+      <div class="list-head" aria-hidden="true"><span>Course</span><span>Avg / 10</span><span id="selectedLabel">AA + AB</span></div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="main" id="timetable" aria-labelledby="timetableTitle">
+      <div class="panel-head"><h2 id="timetableTitle">Weekly timetable</h2><span class="stat" id="planStat"></span></div>
+      <div class="schedule">
+        <div class="tabs" id="planTabs" aria-label="Saved plans"></div>
+        <div class="toolbar" style="margin-top:8px">
+          <button class="btn" id="btnCompare">Compare plans</button>
+          <button class="btn" id="btnSat">Show Saturday</button>
+          <details id="planMenu"><summary class="btn">Plan options</summary><div class="plan-actions">
+            <button class="btn" id="btnRename">Rename plan</button>
+            <button class="btn" id="btnDup">Duplicate plan</button>
+            <button class="btn" id="btnPrint">Print</button>
+            <button class="btn" id="btnExport">Export / import</button>
+            <button class="btn danger" id="btnDel">Delete plan</button>
+          </div></details>
+        </div>
+        <div id="statusBar" aria-live="polite"></div>
+        <div id="gridHost"></div>
+        <div class="side">
+          <div class="box printme"><h3>In this plan</h3><div id="selList"></div></div>
+          <div class="box">
+            <h3>Add a personal block</h3>
+            <form class="evform" id="evForm">
+              <input id="evTitle" aria-label="Block title" placeholder="e.g. TA duty" required>
+              <select id="evDay" aria-label="Day"></select>
+              <input id="evStart" aria-label="Start time" type="time" value="17:30" required>
+              <input id="evEnd" aria-label="End time" type="time" value="19:00" required>
+              <button class="btn primary" type="submit">Add</button>
+            </form>
+            <div id="evList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span>Historical ASC grade counts. Confirm current slots on ASC before registering.</span>
+    <a href="https://acad.iitb.ac.in/files/ugrulebook_1.pdf#page=28">IIT Bombay grading rules</a>
+    <a href="https://waf.cs.illinois.edu/visualizations/Grade-Disparities-and-Accolades-by-Instructor/">UIUC grade explorer</a>
+  </footer>
+</main>
+<input type="file" id="dataFile" accept=".json,application/json" hidden>
+<dialog class="drawer" id="drawer" aria-labelledby="dTitle"><div class="dh"><div style="flex:1" id="dTitle"></div><button class="iconbtn" id="dClose" aria-label="Close details" autofocus>✕</button></div><div class="db" id="dBody"></div></dialog>
+
+<script>
+const DATA_KEY='iitb-planner-data-spring2027';
+function cleanRows(rows){
+  if(!Array.isArray(rows)||!rows.length||rows.some(r=>typeof r?.code!=='string'||!r.code.trim()||typeof r.name!=='string')){
+    throw new Error('Choose an ASC export with a nonempty courses list.');
+  }
+  return rows.map(r=>{
+    const value=key=>String(r[key]??'').trim();
+    const ses=Array.isArray(r.ses)?r.ses.filter(x=>Array.isArray(x)&&x.slice(2,4).length===2&&x.slice(2,4).every(t=>typeof t==='string'&&/^([01]?\d|2[0-3]):[0-5]\d$/.test(t))):[];
+    return {dept:value('dept'),code:value('code').replace(/\s+/g,' '),name:value('name'),type:value('type'),
+      cat:value('cat').replace(/\.$/,''),instr:value('instr').replace(/\b[IC] - /g,''),venue:value('venue'),
+      slot:value('slot'),ses,div:value('div'),lim:value('lim'),cred:value('cred'),hsem:value('hsem'),
+      restr:value('restr').replace(/^View Restrictions for Course \S+ \S+\s*/,'').replace(/^Course Code Batch Year Department Program Allowed\s*/,'').slice(0,400)};
+  });
+}
+function boot(){
+'use strict';
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYFULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
+const START=8*60, END=21*60, PX=0.56;
+const GP={AP:10,AA:10,AB:9,BB:8,BC:7,CC:6,CD:5,DD:4,FR:0,FF:0};
+const GCOL={AP:'#0f5132',AA:'#1b7f4b',AB:'#4caf6e',BB:'#9ccc65',BC:'#d4e157',CC:'#ffd54f',CD:'#ffb74d',DD:'#ff8a65',FR:'#c62828',FF:'#8e1b1b',PP:'#90a4ae',NP:'#546e7a',II:'#b0bec5',other:'#cfd8dc'};
+const PALETTE=['#bcd4ff','#ffd6a5','#caffbf','#ffc6ff','#9bf6ff','#fdffb6','#ffadad','#d0bfff','#b5ead7','#ffdac1','#e2f0cb','#c7ceea','#f1c0e8','#a0e7e5','#fbe7c6','#cde7b0'];
+
+const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normCode=c=>String(c||'').replace(/\s+/g,'').toUpperCase();
+
+/* ---------- sections ---------- */
+function halfOf(txt){
+  const t=(txt||'').toLowerCase();
+  if(/first\s*half/.test(t))return 1;
+  if(/second\s*half/.test(t))return 2;
+  return 0; // full
+}
+let SECTIONS=[], BYUID=new Map();
+const COURSES=new Map(), GSUM=new Map();
+function setCatalog(data){
+  const rows=cleanRows(data?.courses);
+  SECTIONS=rows.map(r=>{
+    const ses=r.ses.filter(s=>DAYS.includes(s[0])).map(s=>({d:s[0],lab:s[1],s:toMin(s[2]),e:toMin(s[3])}));
+    const half=halfOf(r.venue)||halfOf(r.slot)||halfOf(r.hsem);
+    const venue=r.venue.replace(/Class Room\s*:\s*/gi,'').replace(/\s*(FullSemester|FirstHalf|SecondHalf)\s*/gi,' ').trim();
+    const key=normCode(r.code);
+    return {...r,key,venue,ses,half,uid:[key,r.div,r.type,r.slot].join('|')};
+  });
+  BYUID=new Map(SECTIONS.map(s=>[s.uid,s]));
+  COURSES.clear();
+  GSUM.clear();
+  for(const s of SECTIONS){
+    if(!COURSES.has(s.key))COURSES.set(s.key,{key:s.key,code:s.code,name:s.name,dept:s.dept,secs:[]});
+    COURSES.get(s.key).secs.push(s);
+  }
+  for(const key of COURSES.keys()){
+    const terms=Object.entries(data.grades?.[key]??{})
+      .filter(([t,c])=>/^\d{4}-[123]$/.test(t)&&c&&typeof c==='object')
+      .sort(([a],[b])=>b.localeCompare(a));
+    if(terms.length)GSUM.set(key,terms.map(([t,c])=>({t,c:Object.fromEntries(Object.entries(c).filter(([k,n])=>/^[A-Z]{2}$/.test(k)&&Number.isSafeInteger(n)&&n>0))})));
+  }
+  const scraped=typeof data.scraped==='string'&&data.scraped?' · ASC snapshot '+data.scraped:'';
+  $('dataInfo').innerHTML=`<strong>${number(COURSES.size)} courses · ${number(GSUM.size)} with grade history</strong>${number(SECTIONS.length)} scheduled or untimed sections${esc(scraped)}`;
+  $('btnData').textContent='Replace ASC data';
+  const depts=[...new Set(SECTIONS.flatMap(s=>s.dept.split(',').map(d=>d.trim())).filter(Boolean))].sort();
+  const types=[...new Set(SECTIONS.map(s=>s.type).filter(Boolean))].sort();
+  const terms=[...new Set([...GSUM.values()].flatMap(rows=>rows.map(r=>r.t)))].sort().reverse();
+  replaceOptions('fDept',1,depts);
+  replaceOptions('fType',1,types);
+  replaceOptions('fTerm',2,terms,termLabel);
+  visible=PAGE_SIZE;
+  renderAll();
+}
+
+/* ---------- grade stats ---------- */
+const DEFAULT_GRADES=['AA','AB'];
+const GRADE_KEYS=Object.keys(GP);
+const number=n=>n.toLocaleString('en-IN');
+const percent=x=>(100*x).toFixed(1)+'%';
+function termLabel(t){const [y,s]=t.split('-').map(Number);return s===1?'Autumn '+y:s===2?'Spring '+(y+1):'Summer '+(y+1)}
+function termMatches(t,term){return !term||term===t||(term==='spring'&&t.endsWith('-2'))}
+function gradeSummary(rows,selected){
+  let points=0,n=0,count=0;
+  for(const {c} of rows){
+    for(const grade of GRADE_KEYS){
+      const size=c[grade]||0;
+      points+=GP[grade]*size;
+      n+=size;
+      if(selected.includes(grade))count+=size;
+    }
+  }
+  return {n,count,avg:n?points/n:null,share:n?count/n:null};
+}
+function selectedGrades(){return [...$('gradeChoices').querySelectorAll('input:checked')].map(el=>el.value)}
+
+/* ---------- state ---------- */
+const LS='iitb-planner-spring2027-v1';
+let state=load();
+function blank(name){return {id:Math.random().toString(36).slice(2,9),name,items:[],events:[]}}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.plans&&s.plans.length)return Object.assign({sat:false},s)}catch(e){}
+  return {plans:[blank('Plan A')],active:0,sat:false};
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+const plan=()=>state.plans[state.active];
+let compare=false;
+
+/* ---------- clash logic ---------- */
+function blocksOf(p){
+  const out=[];
+  p.items.forEach(uid=>{const s=BYUID.get(uid);if(!s)return;s.ses.forEach(x=>out.push({kind:'c',uid,sec:s,d:x.d,s:x.s,e:x.e,half:s.half,label:x.lab}))});
+  p.events.forEach(ev=>out.push({kind:'e',ev,d:ev.day,s:toMin(ev.start),e:toMin(ev.end),half:0}));
+  return out;
+}
+const halvesOverlap=(a,b)=>!a||!b||a===b;
+const overlap=(a,b)=>a.d===b.d&&a.s<b.e&&b.s<a.e&&halvesOverlap(a.half,b.half);
+function ownerOf(b){return b.kind==='c'?b.uid:'ev:'+b.ev.id}
+function clashesFor(sec,blocks){
+  const hits=new Set();
+  sec.ses.forEach(x=>{const me={d:x.d,s:x.s,e:x.e,half:sec.half};blocks.forEach(b=>{if(b.kind==='c'&&b.uid===sec.uid)return;if(overlap(me,b))hits.add(b.kind==='c'?b.sec.code+(b.sec.type&&!/theory/i.test(b.sec.type)?' ('+b.sec.type+')':''):b.ev.title)})});
+  return [...hits];
+}
+function planClashes(p){
+  const bl=blocksOf(p),pairs=[],bad=new Set();
+  for(let i=0;i<bl.length;i++)for(let j=i+1;j<bl.length;j++){const a=bl[i],b=bl[j];if(ownerOf(a)===ownerOf(b))continue;if(overlap(a,b)){bad.add(i);bad.add(j);pairs.push([a,b])}}
+  return {bl,pairs,bad};
+}
+
+/* ---------- colours ---------- */
+function colorFor(key){let h=0;for(const ch of key)h=(h*31+ch.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length]}
+
+/* ---------- filters ---------- */
+const $=id=>document.getElementById(id);
+const PAGE_SIZE=30;
+let visible=PAGE_SIZE;
+const FILTERS=['q','fDept','fType','fDay','fSort','fFit','fTimed','fGrades','fTerm','fSample','fShare','fGradeCount'];
+function replaceOptions(id,base,values,label=value=>value){
+  const select=$(id), previous=select.value;
+  select.length=base;
+  values.forEach(value=>select.add(new Option(label(value),value)));
+  if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function initFilters(){
+  DAYS.forEach(d=>{
+    $('fDay').add(new Option(DAYFULL[d],d));
+    $('evDay').add(new Option(d,d));
+  });
+  $('gradeChoices').innerHTML=GRADE_KEYS.map(grade=>`<label class="grade-choice"><input type="checkbox" value="${grade}"${DEFAULT_GRADES.includes(grade)?' checked':''}><span>${grade}</span></label>`).join('');
+  const filterChanged=()=>{visible=PAGE_SIZE;renderList()};
+  FILTERS.forEach(id=>$(id).addEventListener(id==='q'?'input':'change',filterChanged));
+  $('gradeChoices').addEventListener('change',filterChanged);
+  $('resetFilters').onclick=()=>{
+    FILTERS.forEach(id=>{
+      const el=$(id);
+      if(el.type==='checkbox')el.checked=false;
+      else if(el.tagName==='SELECT')el.selectedIndex=0;
+      else el.value='';
+    });
+    $('gradeChoices').querySelectorAll('input').forEach(el=>{el.checked=DEFAULT_GRADES.includes(el.value)});
+    filterChanged();
+  };
+}
+function renderList(){
+  const q=$('q').value.trim().toLowerCase(),qn=q.replace(/\s+/g,'');
+  const dept=$('fDept').value,type=$('fType').value,day=$('fDay').value,sort=$('fSort').value,term=$('fTerm').value;
+  const fit=$('fFit').checked,timed=$('fTimed').checked,hasG=$('fGrades').checked;
+  const selected=selectedGrades(),minSample=+$('fSample').value;
+  const minShare=selected.length?+$('fShare').value:0,minCount=selected.length?+$('fGradeCount').value:0;
+  $('fShare').disabled=$('fGradeCount').disabled=!selected.length;
+  $('selectedLabel').textContent=selected.length&&selected.length<=3?selected.join(' + '):'Selected grades';
+  if(!COURSES.size){
+    $('count').textContent='No data loaded';
+    $('list').innerHTML='<div class="catalog-empty"><h3>Load your Spring 2027 data</h3><p>Open your <b>iitb_spring2027_data.json</b> file to see courses and grades. Your file stays in this browser.</p><button class="btn primary" type="button" data-load>Choose ASC data file</button></div>';
+    return;
+  }
+  const p=plan(),bl=blocksOf(p),inPlan=new Set(p.items.map(u=>BYUID.get(u)?.key));
+  const arr=[];
+  for(const c of COURSES.values()){
+    const secs=c.secs.filter(s=>(!dept||s.dept.split(',').some(d=>d.trim()===dept))&&(!type||s.type===type)&&(!day||s.ses.some(x=>x.d===day))&&(!timed||s.ses.length));
+    if(!secs.length)continue;
+    const hay=(c.code+' '+c.name+' '+secs.map(s=>s.instr).join(' ')).toLowerCase();
+    if(q&&!hay.includes(q)&&!c.key.toLowerCase().includes(qn))continue;
+    const rows=(GSUM.get(c.key)||[]).filter(r=>termMatches(r.t,term));
+    const gs=gradeSummary(rows,selected);
+    if((hasG&&!rows.length)||gs.n<minSample||gs.count<minCount||(minShare&&gs.count*100<minShare*gs.n)||(minShare&&!gs.n))continue;
+    const fitInfo=secs.map(s=>clashesFor(s,bl));
+    const anyFit=fitInfo.some((hits,i)=>!hits.length&&secs[i].ses.length);
+    const untimed=secs.every(s=>!s.ses.length);
+    if(fit&&!fitInfo.some(hits=>!hits.length)&&!inPlan.has(c.key))continue;
+    arr.push({c,secs,gs,anyFit,untimed,fitInfo,inPlan:inPlan.has(c.key)});
+  }
+  const rankValue=gs=>sort==='gpa'?gs.avg:sort==='share'&&selected.length?gs.share:sort==='gradeCount'&&selected.length&&gs.n?gs.count:null;
+  const gradeSort=['gpa','share','gradeCount'].includes(sort)&&(sort==='gpa'||selected.length);
+  arr.sort((a,b)=>{
+    if(gradeSort){
+      const delta=(rankValue(b.gs)??-1)-(rankValue(a.gs)??-1);
+      if(delta)return delta;
+      if(b.gs.n!==a.gs.n)return b.gs.n-a.gs.n;
+    }
+    if(sort==='name'){const byName=a.c.name.localeCompare(b.c.name);if(byName)return byName}
+    return a.c.key.localeCompare(b.c.key,undefined,{numeric:true});
+  });
+  $('count').innerHTML=`<strong>${number(arr.length)}</strong> of ${number(COURSES.size)} courses`;
+  $('list').innerHTML=arr.slice(0,visible).map(({c,secs,gs,anyFit,untimed,fitInfo,inPlan})=>{
+    const slots=[...new Set(secs.map(s=>s.slot).filter(Boolean))].join(', ');
+    const types=[...new Set(secs.map(s=>s.type).filter(Boolean))].join(' + ');
+    const instr=[...new Set(secs.map(s=>s.instr).filter(Boolean))].join(', ');
+    const pill=inPlan?'<span class="pill in">In plan</span>':untimed?'<span class="pill">Untimed</span>':anyFit?'<span class="pill fit">Fits</span>':`<span class="pill clash" title="${esc(fitInfo.flat().join(', '))}">Clashes</span>`;
+    const share=selected.length&&gs.n?`<span>${percent(gs.share)}</span><span class="share-track" aria-hidden="true"><i style="width:${gs.share*100}%"></i></span><small>${number(gs.count)} / ${number(gs.n)} grades</small>`:'—';
+    return `<button type="button" class="card${inPlan?' sel':''}" data-k="${esc(c.key)}"><span><span class="code">${esc(c.code)}</span>${pill}<span class="cname">${esc(c.name)}</span><span class="meta">${esc([types,slots?'Slot '+slots:'',instr].filter(Boolean).join(' · '))}</span></span><span class="metric"><span class="sr-only">Average grade points </span>${gs.n?gs.avg.toFixed(2):'—'}</span><span class="metric share"><span class="sr-only">${esc(selected.join(' and '))} </span>${share}</span></button>`;
+  }).join('')+(arr.length>visible?`<div class="list-action"><button type="button" class="btn" data-more>Show more courses</button> <span class="count">Showing ${number(visible)} of ${number(arr.length)}</span></div>`:'')+(arr.length?'':'<div class="catalog-empty"><h3>No matching courses</h3><p>Try a different search, history period, or grade threshold.</p></div>');
+}
+$('list').addEventListener('click',e=>{
+  const card=e.target.closest('.card');
+  if(card)openCourse(card.dataset.k);
+  if(e.target.closest('[data-load]'))$('dataFile').click();
+  if(e.target.closest('[data-more]')){
+    const first=visible;
+    visible+=PAGE_SIZE;
+    renderList();
+    $('list').querySelectorAll('.card')[first]?.focus();
+  }
+});
+
+/* ---------- timetable ---------- */
+function gridHTML(p,{mini=false,ghost=null}={}){
+  const days=state.sat||p.events.some(e=>e.day==='Sat')||p.items.some(u=>{const s=BYUID.get(u);return s&&s.ses.some(x=>x.d==='Sat')})?DAYS:DAYS.slice(0,5);
+  const px=mini?0.42:PX,H=(END-START)*px;
+  const {bl,bad}=planClashes(p);
+  let html=`<div class="grid" style="--ndays:${days.length}"><div class="gh"></div>${days.map(d=>`<div class="gh">${d}</div>`).join('')}`;
+  html+=`<div class="times" style="height:${H}px">`;
+  for(let m=START;m<=END;m+=60)html+=`<span style="top:${(m-START)*px}px">${fmt(m)}</span>`;
+  html+='</div>';
+  days.forEach(d=>{
+    html+=`<div class="day" style="height:${H}px">`;
+    for(let m=START;m<END;m+=30)html+=`<div class="hl${m%60?' half':''}" style="top:${(m-START)*px}px"></div>`;
+    const items=bl.map((b,i)=>({b,i})).filter(x=>x.b.d===d).sort((a,b)=>a.b.s-b.b.s||b.b.e-a.b.e);
+    // lane assignment
+    const lanes=[];const groups=[];let cur=null,curEnd=-1;
+    items.forEach(it=>{if(it.b.s>=curEnd){cur=[];groups.push(cur);lanes.length=0}cur.push(it);curEnd=Math.max(curEnd,it.b.e);let l=lanes.findIndex(e=>e<=it.b.s);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=it.b.e;it.lane=l});
+    groups.forEach(g=>{const n=Math.max(...g.map(x=>x.lane))+1;g.forEach(x=>x.n=n)});
+    items.forEach(({b,i,lane,n})=>{
+      const top=(b.s-START)*px,h=Math.max((b.e-b.s)*px-2,10),w=100/n;
+      const isC=b.kind==='c';const col=isC?colorFor(b.sec.key):(b.ev.color||'#e5e7eb');
+      const title=isC?b.sec.code:b.ev.title;
+      const sub=isC?[b.sec.type&&!/theory/i.test(b.sec.type)?b.sec.type:'',b.label,b.sec.half?(b.sec.half===1?'1st half':'2nd half'):'',mini?'':b.sec.venue.split(/\s+(FullSemester|FirstHalf|SecondHalf)/i)[0]].filter(Boolean).join(' · '):fmt(b.s)+'–'+fmt(b.e);
+      const tag=isC?'button':'div';
+      html+=`<${tag} class="blk${bad.has(i)?' clash':''}${isC?'':' ev'}" data-${isC?'k':'ev'}="${esc(isC?b.sec.key:b.ev.id)}" title="${esc(title+' '+fmt(b.s)+'–'+fmt(b.e)+' '+sub)}" style="top:${top}px;height:${h}px;left:calc(${lane*w}% + 2px);width:calc(${w}% - 4px);background:${col}"><b>${esc(title)}</b>${mini?'':`<span>${esc(sub)}</span>`}</${tag}>`;
+    });
+    if(ghost)ghost.ses.filter(x=>x.d===d).forEach(x=>{html+=`<div class="blk ghost" style="top:${(x.s-START)*px}px;height:${(x.e-x.s)*px-2}px;left:2px;right:2px"><b>${esc(ghost.code)}</b></div>`});
+    html+='</div>';
+  });
+  return html+'</div>';
+}
+let ghostSec=null;
+function renderGrid(){
+  if(compare){
+    $('gridHost').innerHTML=`<div class="cmp">${state.plans.map((p,i)=>{const c=planClashes(p).pairs.length;return `<div><h4>${esc(p.name)} <span class="stat">· ${p.items.length} sections · ${c?`<span style="color:var(--bad)">${c} clash${c>1?'es':''}</span>`:'no clashes'}</span> <button class="btn" data-open="${i}" style="padding:2px 8px;font-size:12px">Open</button></h4>${gridHTML(p,{mini:true})}</div>`}).join('')}</div>`;
+    return;
+  }
+  $('gridHost').innerHTML=gridHTML(plan(),{ghost:ghostSec});
+}
+$('gridHost').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){state.active=+o.dataset.open;compare=false;renderAll();return}
+  const b=e.target.closest('.blk');if(!b)return;
+  if(b.dataset.k)openCourse(b.dataset.k);
+});
+
+/* ---------- plan side panel ---------- */
+function renderSide(){
+  const p=plan(),{pairs}=planClashes(p);
+  const secs=p.items.map(u=>BYUID.get(u)).filter(Boolean);
+  const missing=p.items.length-secs.length;
+  const courses=new Set(secs.map(s=>s.key));
+  const hours=secs.reduce((a,s)=>a+s.ses.reduce((x,y)=>x+(y.e-y.s),0),0)/60;
+  const cred=secs.reduce((a,s)=>a+(parseFloat(s.cred)||0),0);
+  $('planStat').innerHTML=`<b>${courses.size}</b> ${courses.size===1?'course':'courses'} · <b>${hours.toFixed(1)}</b> contact h/week${cred?` · <b>${cred}</b> credits`:''}`;
+  const uniq=new Map();pairs.forEach(([a,b])=>{const n=x=>x.kind==='c'?x.sec.code+(x.sec.type&&!/theory/i.test(x.sec.type)?' '+x.sec.type:''):'“'+x.ev.title+'”';const k=[n(a),n(b)].sort().join(' ↔ ');if(!uniq.has(k))uniq.set(k,[]);uniq.get(k).push(a.d+' '+fmt(Math.max(a.s,b.s))+'–'+fmt(Math.min(a.e,b.e)))});
+  $('statusBar').innerHTML=!secs.length&&!p.events.length?'<div class="status ok">Open a course and add a section to start this plan.</div>':uniq.size?`<div class="status bad"><b>${uniq.size} clash${uniq.size>1?'es':''}:</b> ${[...uniq].map(([k,v])=>`${esc(k)} <small>(${esc([...new Set(v)].join(', '))})</small>`).join(' · ')}</div>`:'<div class="status ok">No clashes in this plan.</div>';
+  $('selList').innerHTML=secs.length?secs.map(s=>{const c=clashesFor(s,blocksOf(p));return `<div class="sitem"><span class="sw" style="background:${colorFor(s.key)}"></span><div class="grow"><a href="#" data-k="${esc(s.key)}" style="color:inherit"><b class="code">${esc(s.code)}</b> ${esc(s.name)}</a><small>${esc([s.type,s.div&&'Div '+s.div,s.slot&&'Slot '+s.slot,s.instr].filter(Boolean).join(' · '))}${s.ses.length?'':' · no fixed time'}${c.length?` · <span style="color:var(--bad)">clashes with ${esc(c.join(', '))}</span>`:''}</small></div><button class="iconbtn" data-rm="${esc(s.uid)}" title="Remove">✕</button></div>`}).join(''):'<div class="empty">Nothing yet.</div>';
+  if(missing)$('selList').insertAdjacentHTML('beforeend',`<div class="note">${missing} saved section(s) are no longer in the course data.</div>`);
+  $('evList').innerHTML=p.events.map(ev=>`<div class="sitem"><input type="color" value="${esc(ev.color)}" data-col="${esc(ev.id)}" style="width:22px;height:22px;border:0;padding:0;background:none"><div class="grow"><b>${esc(ev.title)}</b><small>${ev.day} ${esc(ev.start)}–${esc(ev.end)}</small></div><button class="iconbtn" data-rmev="${esc(ev.id)}">✕</button></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');if(rm){const p=plan();p.items=p.items.filter(u=>u!==rm.dataset.rm);save();renderAll();if(openKey)openCourse(openKey);return}
+  const re=e.target.closest('[data-rmev]');if(re){const p=plan();p.events=p.events.filter(x=>x.id!==re.dataset.rmev);save();renderAll();return}
+  const a=e.target.closest('#selList a[data-k]');if(a){e.preventDefault();openCourse(a.dataset.k)}
+});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-col]');if(c){const ev=plan().events.find(x=>x.id===c.dataset.col);if(ev){ev.color=c.value;save();renderGrid()}}});
+$('evForm').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('evTitle').value.trim(),s=$('evStart').value,en=$('evEnd').value;
+  if(!t||!s||!en||toMin(en)<=toMin(s)){alertBox('End time must be after start time.');return}
+  plan().events.push({id:Math.random().toString(36).slice(2,8),title:t,day:$('evDay').value,start:s,end:en,color:'#e5e7eb'});
+  $('evTitle').value='';save();renderAll();
+});
+function alertBox(msg){$('statusBar').innerHTML=`<div class="status bad">${esc(msg)}</div>`}
+
+/* ---------- tabs ---------- */
+function renderTabs(){
+  $('planTabs').innerHTML=state.plans.map((p,i)=>{const c=planClashes(p).pairs.length;return `<button class="tab${i===state.active&&!compare?' on':''}" data-tab="${i}" aria-pressed="${i===state.active&&!compare}">${esc(p.name)}${c?' ⚠':''}</button>`}).join('')+`<button class="tab ghost" id="addPlan">+ New plan</button>`;
+}
+$('planTabs').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]');if(t){state.active=+t.dataset.tab;compare=false;save();renderAll();return}
+  if(e.target.id==='addPlan'){state.plans.push(blank('Plan '+String.fromCharCode(65+state.plans.length%26)));state.active=state.plans.length-1;compare=false;save();renderAll()}
+});
+$('btnCompare').onclick=()=>{compare=!compare;renderAll()};
+$('btnRename').onclick=()=>{openDrawer('<h2>Rename plan</h2>',`<form id="rnF" class="row"><input id="rnI" maxlength="40" value="${esc(plan().name)}" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"><button class="btn primary">Save</button></form>`);const i=$('rnI');i.focus();i.select();$('rnF').onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(n){plan().name=n.slice(0,40);save();closeDrawer();renderAll()}}};
+$('btnDup').onclick=()=>{const p=JSON.parse(JSON.stringify(plan()));p.id=Math.random().toString(36).slice(2,9);p.name=plan().name+' copy';state.plans.push(p);state.active=state.plans.length-1;save();renderAll()};
+$('btnDel').onclick=()=>{if(state.plans.length===1){state.plans=[blank('Plan A')];state.active=0}else{state.plans.splice(state.active,1);state.active=Math.max(0,state.active-1)}save();renderAll()};
+$('btnSat').onclick=()=>{state.sat=!state.sat;save();renderAll()};
+$('btnPrint').onclick=()=>{try{window.print()}catch(e){}};
+$('btnData').onclick=()=>$('dataFile').click();
+$('planMenu').addEventListener('click',e=>{if(e.target.closest('.plan-actions button'))$('planMenu').open=false});
+$('btnExport').onclick=()=>{
+  openDrawer('<h2>Export / import</h2>',`<p class="note" style="margin-top:0">Copy this code to back up your plans or send them to a friend. Paste a code and press Import to load plans (they are added next to yours).</p><textarea id="exp">${esc(JSON.stringify({v:1,plans:state.plans}))}</textarea><div class="row" style="margin-top:8px"><button class="btn" id="cpy">Copy</button><button class="btn primary" id="imp">Import pasted code</button></div><h3 style="margin-top:18px;font-size:13px">Plan as text</h3><textarea>${esc(planText(plan()))}</textarea>`);
+  $('cpy').onclick=()=>{try{navigator.clipboard.writeText($('exp').value)}catch(e){$('exp').select()}};
+  $('imp').onclick=()=>{try{const o=JSON.parse($('exp').value);if(!o.plans)throw 0;o.plans.forEach(p=>{p.id=Math.random().toString(36).slice(2,9);p.items=p.items||[];p.events=p.events||[];state.plans.push(p)});save();closeDrawer();renderAll()}catch(e){$('exp').style.borderColor='var(--bad)'}};
+};
+function planText(p){return p.name+'\n'+p.items.map(u=>BYUID.get(u)).filter(Boolean).map(s=>`${s.code}  ${s.name}  [${s.type}${s.div?' Div '+s.div:''}]  ${s.ses.map(x=>x.d+' '+fmt(x.s)+'-'+fmt(x.e)).join(', ')||'no fixed time'}  ${s.venue}`).join('\n')+(p.events.length?'\n'+p.events.map(e=>`${e.title}  ${e.day} ${e.start}-${e.end}`).join('\n'):'')}
+
+/* ---------- course drawer ---------- */
+let openKey=null;
+function openDrawer(title,body){
+  $('dTitle').innerHTML=title;
+  $('dBody').innerHTML=body;
+  $('dBody').scrollTop=0;
+  if(!$('drawer').open)$('drawer').showModal();
+}
+function closeDrawer(){$('drawer').close()}
+$('drawer').addEventListener('close',()=>{openKey=null;ghostSec=null;renderGrid()});
+$('drawer').addEventListener('click',e=>{if(e.target===$('drawer'))closeDrawer()});
+$('dClose').onclick=closeDrawer;
+function openCourse(key){
+  const c=COURSES.get(key);if(!c)return;openKey=key;
+  const p=plan(),bl=blocksOf(p),inSet=new Set(p.items);
+  const secs=c.secs.map(s=>{const cl=clashesFor(s,bl);const on=inSet.has(s.uid);return `<div class="sec"><div><b>${esc(s.type||'Section')}${s.div?' · Div '+esc(s.div):''}</b>${s.slot?` · Slot ${esc(s.slot)}`:''}<small>${s.ses.length?s.ses.map(x=>`${x.d} ${fmt(x.s)}–${fmt(x.e)}`).join(', '):'No fixed timing listed'}${s.half?` · ${s.half===1?'first':'second'} half of semester`:''}</small><small>${esc(s.instr)}${s.venue?' · '+esc(s.venue):''}</small>${s.lim?`<small>Limit ${esc(s.lim)}</small>`:''}${s.restr?`<small>Restrictions · ${esc(s.restr)}</small>`:''}${cl.length&&!on?`<small style="color:var(--bad)">Clashes with ${esc(cl.join(', '))}</small>`:''}</div><div>${on?`<button class="btn" data-rm="${esc(s.uid)}">Remove</button>`:`<button class="btn ${cl.length?'':'primary'}" data-add="${esc(s.uid)}">${cl.length?'Add anyway':'Add'}</button>`}</div></div>`}).join('');
+  const selected=selectedGrades(),term=$('fTerm').value;
+  const history=GSUM.get(key)||[];
+  const rows=history.filter(row=>termMatches(row.t,term));
+  const gs=gradeSummary(rows,selected);
+  let gh='<h3>Historical grade distribution</h3>';
+  if(!rows.length)gh+=`<div class="empty">${history.length?'No grade history in the selected terms.':'No grade history in the ASC file for this course.'}</div>`;
+  else{
+    const keys=[...new Set([...GRADE_KEYS,...rows.flatMap(r=>Object.keys(r.c))])].filter(k=>rows.some(r=>r.c[k]));
+    const period=$('fTerm').selectedOptions[0].textContent;
+    gh+=`<div class="note">${esc(period)} · ${rows.length} term${rows.length===1?'':'s'}</div><div class="grade-summary">
+      <div class="metric">${gs.n?gs.avg.toFixed(2)+' / 10':'—'}<small>Average grade points</small></div>
+      <div class="metric share">${gs.n&&selected.length?percent(gs.share):'—'}<small>${selected.length?selected.join(' + '):'Selected grades'}${gs.n&&selected.length?' · '+number(gs.count)+' grades':''}</small></div>
+      <div class="metric">${number(gs.n)}<small>Graded records</small></div>
+      </div><div class="legend">${keys.map(k=>`<span><i style="background:${GCOL[k]||GCOL.other}"></i>${k}</span>`).join('')}</div>`;
+    gh+=rows.map(r=>{
+      const total=Object.values(r.c).reduce((sum,n)=>sum+n,0);
+      const stats=gradeSummary([r],selected);
+      const bars=keys.filter(k=>r.c[k]).map(k=>`<span title="${k}: ${number(r.c[k])} (${percent(r.c[k]/total)})" style="width:${r.c[k]/total*100}%;background:${GCOL[k]||GCOL.other}"></span>`).join('');
+      return `<div class="gterm"><span>${termLabel(r.t)}</span><div class="gbar" aria-hidden="true">${bars}</div><span class="r">${stats.n?stats.avg.toFixed(2):'—'} · n=${number(stats.n)}</span></div>`;
+    }).join('');
+    gh+=`<details class="note"><summary>Grade counts by term</summary><div class="raw-table"><table><thead><tr><th scope="col">Term</th>${keys.map(k=>`<th scope="col">${k}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${termLabel(r.t)}</th>${keys.map(k=>`<td>${r.c[k]?number(r.c[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  }
+  gh+='<p class="note">Rankings use pooled counts for AP, AA, AB, BB, BC, CC, CD, DD, FR and FF. Shares divide the selected grade count by those graded records. The distribution bars also show other recorded outcomes.</p>';
+  const s0=c.secs[0];
+  openDrawer(`<span class="code" style="font-size:15px">${esc(c.code)}</span><h2>${esc(c.name)}</h2><div class="stat">${esc(c.dept)}${s0.cat?' · '+esc(s0.cat):''}${s0.cred?' · '+esc(s0.cred)+' credits':''}</div>`,`${gh}<h3>Spring 2027 sections</h3><div class="secs">${secs}</div>`);
+}
+$('dBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){plan().items.push(a.dataset.add);ghostSec=null;save();renderAll();openCourse(openKey)}});
+$('dBody').addEventListener('mouseover',e=>{const a=e.target.closest('[data-add]');const s=a?BYUID.get(a.dataset.add):null;if(s!==ghostSec){ghostSec=s;if(!compare)renderGrid()}});
+$('dBody').addEventListener('mouseleave',()=>{if(ghostSec){ghostSec=null;renderGrid()}});
+
+function renderAll(){renderTabs();renderGrid();renderSide();renderList();$('btnCompare').textContent=compare?'Back to plan':'Compare plans';$('btnSat').textContent=state.sat?'Hide Saturday':'Show Saturday'}
+
+initFilters();
+renderAll();
+const fileInput=$('dataFile');
+let loadingFile=false;
+(async()=>{
+  try{
+    const saved=localStorage.getItem(DATA_KEY);
+    if(saved){setCatalog(JSON.parse(saved));return}
+  }catch(e){}
+  try{
+    const response=await fetch('iitb_spring2027_data.json',{cache:'no-cache'});
+    if(response.ok){
+      const data=await response.json();
+      if(!loadingFile&&!COURSES.size)setCatalog(data);
+    }
+  }catch(e){}
+})();
+fileInput.addEventListener('change',async()=>{
+  const file=fileInput.files[0];
+  if(!file)return;
+  loadingFile=true;
+  try{
+    const text=await file.text();
+    setCatalog(JSON.parse(text));
+    try{localStorage.setItem(DATA_KEY,text)}catch(e){$('dataInfo').append(' · File storage unavailable')}
+  }catch(e){
+    const previous=$('loadError');
+    if(previous)previous.remove();
+    const error=document.createElement('div');
+    error.id='loadError';
+    error.className='status bad';
+    error.setAttribute('role','alert');
+    error.textContent='Could not open that ASC file. '+e.message;
+    $('dataInfo').append(error);
+  }finally{
+    fileInput.value='';
+    loadingFile=false;
+  }
+});
+}
+boot();
+</script>
+</body>
+</html>

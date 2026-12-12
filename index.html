@@ -173,6 +173,7 @@ footer{padding-block:16px 24px;display:flex;gap:10px 15px;flex-wrap:wrap;color:v
           <label class="chk"><input type="checkbox" id="fFit"> Fits my plan</label>
           <label class="chk"><input type="checkbox" id="fTimed"> Hide untimed</label>
           <label class="chk"><input type="checkbox" id="fGrades"> Has grade history</label>
+          <label class="chk" id="pastFilter" hidden><input type="checkbox" id="fPast"> Include past courses</label>
         </div>
       </div>
       <div class="list-head" aria-hidden="true"><span>Course</span><span>Avg / 10</span><span id="selectedLabel">AA + AB</span></div>
@@ -257,7 +258,7 @@ function halfOf(txt){
   if(/second\s*half/.test(t))return 2;
   return 0; // full
 }
-let SECTIONS=[], BYUID=new Map();
+let SECTIONS=[], BYUID=new Map(), currentCount=0;
 const COURSES=new Map(), GSUM=new Map();
 function setCatalog(data){
   const rows=cleanRows(data?.courses);
@@ -275,6 +276,12 @@ function setCatalog(data){
     if(!COURSES.has(s.key))COURSES.set(s.key,{key:s.key,code:s.code,name:s.name,dept:s.dept,secs:[]});
     COURSES.get(s.key).secs.push(s);
   }
+  currentCount=COURSES.size;
+  for(const [key,history] of Object.entries(data.historical??{})){
+    if(typeof history?.c!=='string'||typeof history.n!=='string')continue;
+    if(!COURSES.has(key))COURSES.set(key,{key,code:history.c,name:history.n,dept:key.match(/^[A-Z]+/)?.[0]||'',secs:[]});
+    COURSES.get(key).offerings=history.o;
+  }
   for(const key of COURSES.keys()){
     const terms=Object.entries(data.grades?.[key]??{})
       .filter(([t,c])=>/^\d{4}-[123]$/.test(t)&&c&&typeof c==='object')
@@ -282,9 +289,10 @@ function setCatalog(data){
     if(terms.length)GSUM.set(key,terms.map(([t,c])=>({t,c:Object.fromEntries(Object.entries(c).filter(([k,n])=>/^[A-Z]{2}$/.test(k)&&Number.isSafeInteger(n)&&n>0))})));
   }
   const scraped=typeof data.scraped==='string'&&data.scraped?' · ASC snapshot '+data.scraped:'';
-  $('dataInfo').innerHTML=`<strong>${number(COURSES.size)} courses · ${number(GSUM.size)} with grade history</strong>${number(SECTIONS.length)} scheduled or untimed sections${esc(scraped)}`;
+  $('dataInfo').innerHTML=`<strong>${number(currentCount)} Spring 2027 courses · ${number(GSUM.size)} with grade history</strong>${number(SECTIONS.length)} scheduled or untimed sections${esc(scraped)}`;
   $('btnData').textContent='Replace ASC data';
-  const depts=[...new Set(SECTIONS.flatMap(s=>s.dept.split(',').map(d=>d.trim())).filter(Boolean))].sort();
+  $('pastFilter').hidden=COURSES.size===currentCount;
+  const depts=[...new Set([...SECTIONS,...COURSES.values()].flatMap(s=>s.dept.split(',').map(d=>d.trim())).filter(Boolean))].sort();
   const types=[...new Set(SECTIONS.map(s=>s.type).filter(Boolean))].sort();
   const terms=[...new Set([...GSUM.values()].flatMap(rows=>rows.map(r=>r.t)))].sort().reverse();
   replaceOptions('fDept',1,depts);
@@ -354,8 +362,8 @@ function colorFor(key){let h=0;for(const ch of key)h=(h*31+ch.charCodeAt(0))>>>0
 /* ---------- filters ---------- */
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=30;
-let visible=PAGE_SIZE;
-const FILTERS=['q','fDept','fType','fDay','fSort','fFit','fTimed','fGrades','fTerm','fSample','fShare','fGradeCount'];
+let visible=PAGE_SIZE, catalogPending=true;
+const FILTERS=['q','fDept','fType','fDay','fSort','fFit','fTimed','fGrades','fPast','fTerm','fSample','fShare','fGradeCount'];
 function replaceOptions(id,base,values,label=value=>value){
   const select=$(id), previous=select.value;
   select.length=base;
@@ -385,21 +393,23 @@ function initFilters(){
 function renderList(){
   const q=$('q').value.trim().toLowerCase(),qn=q.replace(/\s+/g,'');
   const dept=$('fDept').value,type=$('fType').value,day=$('fDay').value,sort=$('fSort').value,term=$('fTerm').value;
-  const fit=$('fFit').checked,timed=$('fTimed').checked,hasG=$('fGrades').checked;
+  const fit=$('fFit').checked,timed=$('fTimed').checked,hasG=$('fGrades').checked,past=$('fPast').checked;
   const selected=selectedGrades(),minSample=+$('fSample').value;
   const minShare=selected.length?+$('fShare').value:0,minCount=selected.length?+$('fGradeCount').value:0;
   $('fShare').disabled=$('fGradeCount').disabled=!selected.length;
   $('selectedLabel').textContent=selected.length&&selected.length<=3?selected.join(' + '):'Selected grades';
   if(!COURSES.size){
-    $('count').textContent='No data loaded';
-    $('list').innerHTML='<div class="catalog-empty"><h3>Load your Spring 2027 data</h3><p>Open your <b>iitb_spring2027_data.json</b> file to see courses and grades. Your file stays in this browser.</p><button class="btn primary" type="button" data-load>Choose ASC data file</button></div>';
+    $('count').textContent=catalogPending?'Loading courses…':'No data loaded';
+    $('list').innerHTML=catalogPending?'':'<div class="catalog-empty"><h3>Load your Spring 2027 data</h3><p>Open your <b>iitb_spring2027_data.json</b> file to see courses and grades. Your file stays in this browser.</p><button class="btn primary" type="button" data-load>Choose ASC data file</button></div>';
     return;
   }
   const p=plan(),bl=blocksOf(p),inPlan=new Set(p.items.map(u=>BYUID.get(u)?.key));
   const arr=[];
   for(const c of COURSES.values()){
+    const archived=!c.secs.length;
+    if(archived&&(!past||type||day||timed||fit||(dept&&c.dept!==dept)))continue;
     const secs=c.secs.filter(s=>(!dept||s.dept.split(',').some(d=>d.trim()===dept))&&(!type||s.type===type)&&(!day||s.ses.some(x=>x.d===day))&&(!timed||s.ses.length));
-    if(!secs.length)continue;
+    if(!archived&&!secs.length)continue;
     const hay=(c.code+' '+c.name+' '+secs.map(s=>s.instr).join(' ')).toLowerCase();
     if(q&&!hay.includes(q)&&!c.key.toLowerCase().includes(qn))continue;
     const rows=(GSUM.get(c.key)||[]).filter(r=>termMatches(r.t,term));
@@ -422,12 +432,12 @@ function renderList(){
     if(sort==='name'){const byName=a.c.name.localeCompare(b.c.name);if(byName)return byName}
     return a.c.key.localeCompare(b.c.key,undefined,{numeric:true});
   });
-  $('count').innerHTML=`<strong>${number(arr.length)}</strong> of ${number(COURSES.size)} courses`;
+  $('count').innerHTML=`<strong>${number(arr.length)}</strong> of ${number(past?COURSES.size:currentCount)} courses`;
   $('list').innerHTML=arr.slice(0,visible).map(({c,secs,gs,anyFit,untimed,fitInfo,inPlan})=>{
     const slots=[...new Set(secs.map(s=>s.slot).filter(Boolean))].join(', ');
     const types=[...new Set(secs.map(s=>s.type).filter(Boolean))].join(' + ');
     const instr=[...new Set(secs.map(s=>s.instr).filter(Boolean))].join(', ');
-    const pill=inPlan?'<span class="pill in">In plan</span>':untimed?'<span class="pill">Untimed</span>':anyFit?'<span class="pill fit">Fits</span>':`<span class="pill clash" title="${esc(fitInfo.flat().join(', '))}">Clashes</span>`;
+    const pill=inPlan?'<span class="pill in">In plan</span>':!c.secs.length?'<span class="pill">Past course</span>':untimed?'<span class="pill">Untimed</span>':anyFit?'<span class="pill fit">Fits</span>':`<span class="pill clash" title="${esc(fitInfo.flat().join(', '))}">Clashes</span>`;
     const share=selected.length&&gs.n?`<span>${percent(gs.share)}</span><span class="share-track" aria-hidden="true"><i style="width:${gs.share*100}%"></i></span><small>${number(gs.count)} / ${number(gs.n)} grades</small>`:'—';
     return `<button type="button" class="card${inPlan?' sel':''}" data-k="${esc(c.key)}"><span><span class="code">${esc(c.code)}</span>${pill}<span class="cname">${esc(c.name)}</span><span class="meta">${esc([types,slots?'Slot '+slots:'',instr].filter(Boolean).join(' · '))}</span></span><span class="metric"><span class="sr-only">Average grade points </span>${gs.n?gs.avg.toFixed(2):'—'}</span><span class="metric share"><span class="sr-only">${esc(selected.join(' and '))} </span>${share}</span></button>`;
   }).join('')+(arr.length>visible?`<div class="list-action"><button type="button" class="btn" data-more>Show more courses</button> <span class="count">Showing ${number(visible)} of ${number(arr.length)}</span></div>`:'')+(arr.length?'':'<div class="catalog-empty"><h3>No matching courses</h3><p>Try a different search, history period, or grade threshold.</p></div>');
@@ -577,10 +587,16 @@ function openCourse(key){
       return `<div class="gterm"><span>${termLabel(r.t)}</span><div class="gbar" aria-hidden="true">${bars}</div><span class="r">${stats.n?stats.avg.toFixed(2):'—'} · n=${number(stats.n)}</span></div>`;
     }).join('');
     gh+=`<details class="note"><summary>Grade counts by term</summary><div class="raw-table"><table><thead><tr><th scope="col">Term</th>${keys.map(k=>`<th scope="col">${k}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${termLabel(r.t)}</th>${keys.map(k=>`<td>${r.c[k]?number(r.c[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    const sections=rows.flatMap(({t})=>{
+      const offerings=c.offerings?.[t];
+      return Array.isArray(offerings)?offerings.map(offering=>`<tr><td>${termLabel(t)}</td><th scope="row">${offering?.s==='_'?'Main':esc(offering?.s||'—')}</th><td>${esc(offering?.i||'—')}</td>${keys.map(k=>{const n=offering?.g?.[k];return `<td>${Number.isSafeInteger(n)&&n>0?number(n):'—'}</td>`}).join('')}</tr>`):[];
+    });
+    if(sections.length)gh+=`<details class="note"><summary>Grade counts by section</summary><div class="raw-table"><table><thead><tr><th scope="col">Term</th><th scope="col">Section</th><th scope="col">Instructor</th>${keys.map(k=>`<th scope="col">${k}</th>`).join('')}</tr></thead><tbody>${sections.join('')}</tbody></table></div></details>`;
   }
   gh+='<p class="note">Rankings use pooled counts for AP, AA, AB, BB, BC, CC, CD, DD, FR and FF. Shares divide the selected grade count by those graded records. The distribution bars also show other recorded outcomes.</p>';
   const s0=c.secs[0];
-  openDrawer(`<span class="code" style="font-size:15px">${esc(c.code)}</span><h2>${esc(c.name)}</h2><div class="stat">${esc(c.dept)}${s0.cat?' · '+esc(s0.cat):''}${s0.cred?' · '+esc(s0.cred)+' credits':''}</div>`,`${gh}<h3>Spring 2027 sections</h3><div class="secs">${secs}</div>`);
+  const schedule=secs?`<h3>Spring 2027 sections</h3><div class="secs">${secs}</div>`:'<p class="note">No Spring 2027 sections listed.</p>';
+  openDrawer(`<span class="code" style="font-size:15px">${esc(c.code)}</span><h2>${esc(c.name)}</h2><div class="stat">${esc(c.dept)}${s0?.cat?' · '+esc(s0.cat):''}${s0?.cred?' · '+esc(s0.cred)+' credits':''}</div>`,gh+schedule);
 }
 $('dBody').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){plan().items.push(a.dataset.add);ghostSec=null;save();renderAll();openCourse(openKey)}});
 $('dBody').addEventListener('mouseover',e=>{const a=e.target.closest('[data-add]');const s=a?BYUID.get(a.dataset.add):null;if(s!==ghostSec){ghostSec=s;if(!compare)renderGrid()}});
@@ -594,16 +610,21 @@ const fileInput=$('dataFile');
 let loadingFile=false;
 (async()=>{
   try{
-    const saved=localStorage.getItem(DATA_KEY);
-    if(saved){setCatalog(JSON.parse(saved));return}
-  }catch(e){}
-  try{
-    const response=await fetch('iitb_spring2027_data.json',{cache:'no-cache'});
-    if(response.ok){
-      const data=await response.json();
-      if(!loadingFile&&!COURSES.size)setCatalog(data);
+    try{
+      const response=await fetch('iitb_spring2027_data.json',{cache:'no-cache'});
+      if(response.ok){
+        const data=await response.json();
+        if(!loadingFile&&!COURSES.size){setCatalog(data);return}
+      }
+    }catch(e){}
+    if(!loadingFile&&!COURSES.size){
+      const saved=localStorage.getItem(DATA_KEY);
+      if(saved)setCatalog(JSON.parse(saved));
     }
-  }catch(e){}
+  }catch(e){}finally{
+    catalogPending=false;
+    if(!COURSES.size)renderList();
+  }
 })();
 fileInput.addEventListener('change',async()=>{
   const file=fileInput.files[0];
